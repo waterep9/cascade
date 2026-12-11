@@ -1,0 +1,31 @@
+# ---- Python ----
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# ---- 运行期数据（演示库、令牌、快照） ----
+data/
+data_*/
+*.db
+*.db-wal
+*.db-shm
+*.token
+*.bak
+*.bak2
+*.bak3
+smoke.*
+
+# ---- 编辑器 / 系统 ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 注意：docs/*.png 与 docs/bench.json 是要入库的证据材料，不要忽略

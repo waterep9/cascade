@@ -1,0 +1,58 @@
+{
+  "recommend": [
+    {
+      "concurrency": 1,
+      "requests": 40,
+      "errors": 0,
+      "qps": 256.6,
+      "p50_ms": 3.82,
+      "p95_ms": 4.31,
+      "p99_ms": 4.49,
+      "mean_ms": 3.9
+    },
+    {
+      "concurrency": 4,
+      "requests": 160,
+      "errors": 0,
+      "qps": 297.8,
+      "p50_ms": 12.98,
+      "p95_ms": 17.49,
+      "p99_ms": 24.19,
+      "mean_ms": 13.14
+    },
+    {
+      "concurrency": 8,
+      "requests": 320,
+      "errors": 0,
+      "qps": 291.2,
+      "p50_ms": 27.06,
+      "p95_ms": 35.54,
+      "p99_ms": 45.82,
+      "mean_ms": 26.47
+    },
+    {
+      "concurrency": 16,
+      "requests": 640,
+      "errors": 0,
+      "qps": 278.1,
+      "p50_ms": 56.0,
+      "p95_ms": 74.7,
+      "p99_ms": 86.68,
+      "mean_ms": 55.72
+    }
+  ],
+  "feedback": {
+    "batch": 200,
+    "rounds": 10,
+    "accepted": 2000,
+    "events_per_second": 27047.0,
+    "elapsed_ms": 73.9
+  },
+  "index": {
+    "items": 600,
+    "i2i_edges": 2536,
+    "version_before": 4,
+    "version_after": 4,
+    "rebuild_ms": 2.9
+  }
+}

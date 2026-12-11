@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Cascade · 实时级联推荐服务控制台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232f6fed'/%3E%3Cpath d='M8 20l5-8 4 5 3-4 4 7' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E" />
+<style>
+  :root{
+    --bg:#f6f7f9; --panel:#ffffff; --ink:#131722; --muted:#69707f; --line:#e4e7ec;
+    --brand:#2f6fed; --brand-soft:#eaf1ff; --ok:#0f9d58; --warn:#c98200; --bad:#d93838;
+    --chip:#f1f3f7; --mono:"SFMono-Regular",Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;}
+  header{position:sticky;top:0;z-index:9;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);padding:12px 22px;display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:16px;letter-spacing:.2px}
+  .brand .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,#2f6fed,#5ad1c4)}
+  .kpis{display:flex;gap:16px;flex-wrap:wrap;margin-left:6px}
+  .kpi{min-width:86px}
+  .kpi .v{font:600 15px/1.2 var(--mono)}
+  .kpi .k{color:var(--muted);font-size:11px;letter-spacing:.4px;text-transform:uppercase}
+  .token{margin-left:auto;display:flex;gap:8px;align-items:center}
+  input,select,textarea,button{font:inherit;color:inherit}
+  input,select,textarea{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 10px;outline:none}
+  input:focus,textarea:focus,select:focus{border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+  button{background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 13px;cursor:pointer;transition:.15s}
+  button:hover{border-color:#c9d0dc;background:#fbfcfe}
+  button.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+  button.primary:hover{background:#255ed6}
+  button.ghost{background:transparent}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  nav{display:flex;gap:4px;padding:10px 22px 0;flex-wrap:wrap}
+  nav a{padding:8px 14px;border-radius:8px 8px 0 0;color:var(--muted);text-decoration:none;font-weight:500}
+  nav a.active{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-bottom-color:var(--panel)}
+  main{padding:0 22px 40px}
+  section{display:none;background:var(--panel);border:1px solid var(--line);border-top:none;border-radius:0 10px 10px 10px;padding:18px}
+  section.active{display:block}
+  h2{font-size:15px;margin:0 0 4px}
+  h3{font-size:13px;margin:18px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap;margin:12px 0}
+  .field{display:flex;flex-direction:column;gap:4px}
+  .field label{font-size:11px;color:var(--muted);letter-spacing:.4px}
+  .muted{color:var(--muted)}
+  .mono{font-family:var(--mono);font-size:12px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(216px,1fr));gap:12px;margin-top:14px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;position:relative;overflow:hidden}
+  .card .rank{position:absolute;right:10px;top:8px;font:600 12px var(--mono);color:#b6bdc9}
+  .card .title{font-weight:600;margin:0 30px 6px 0;line-height:1.35;min-height:38px}
+  .chip{display:inline-block;background:var(--chip);border-radius:100px;padding:1px 8px;font-size:11px;color:#4b5563}
+  .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}
+  .chip.src{background:#eef4ff;color:#2b5fd0}
+  .chip.flag{background:#fff5e6;color:#a86a00}
+  .bar{height:6px;border-radius:100px;background:#eef0f5;overflow:hidden;margin-top:10px}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#2f6fed,#5ad1c4)}
+  .score{font:600 12px var(--mono);color:var(--brand);margin-top:6px}
+  table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-weight:500;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  code{font-family:var(--mono);font-size:12px;background:var(--chip);padding:1px 5px;border-radius:5px}
+  pre{background:#0f172a;color:#d6e2ff;padding:12px;border-radius:9px;overflow:auto;font-family:var(--mono);font-size:12px;max-height:280px}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;padding:2px 9px;border-radius:100px;background:var(--chip)}
+  .pill.ok{background:#e8f7ee;color:#0b7a45}
+  .pill.warn{background:#fff5e6;color:#a86a00}
+  .pill.bad{background:#fdecec;color:#b32222}
+  .cols{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}
+  @media (max-width:1000px){.cols{grid-template-columns:1fr}}
+  .feature-row{display:grid;grid-template-columns:130px 1fr 52px;gap:8px;align-items:center;margin:5px 0;font-size:12px}
+  .feature-row .track{height:8px;background:#eef0f5;border-radius:100px;position:relative;overflow:hidden}
+  .feature-row .track>i{position:absolute;left:0;top:0;bottom:0;background:#7c9cf5;border-radius:100px}
+  .toast{position:fixed;right:18px;bottom:18px;background:#111827;color:#fff;padding:10px 14px;border-radius:9px;
+    font-size:13px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;max-width:420px}
+  .toast.show{opacity:1;transform:none}
+  .toast.err{background:#b32222}
+  .empty{color:var(--muted);padding:26px;text-align:center;border:1px dashed var(--line);border-radius:10px;margin-top:12px}
+  a{color:var(--brand)}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="dot"></span> Cascade</div>
+  <div class="kpis" id="kpis">
+    <div class="kpi"><div class="v" id="kpi-items">–</div><div class="k">物品</div></div>
+    <div class="kpi"><div class="v" id="kpi-index">–</div><div class="k">索引版本</div></div>
+    <div class="kpi"><div class="v" id="kpi-model">–</div><div class="k">模型</div></div>
+    <div class="kpi"><div class="v" id="kpi-ctr">–</div><div class="k">全局 CTR</div></div>
+    <div class="kpi"><div class="v" id="kpi-exp">–</div><div class="k">运行中实验</div></div>
+  </div>
+  <div class="token">
+    <input id="token" placeholder="粘贴 API Key（ck_…）" style="width:260px" />
+    <button class="primary" id="btn-connect">连接</button>
+  </div>
+</header>
+
+<nav>
+  <a href="#panel/recommend" data-panel="recommend">实时推荐</a>
+  <a href="#panel/explain" data-panel="explain">链路诊断</a>
+  <a href="#panel/experiments" data-panel="experiments">实验分流</a>
+  <a href="#panel/model" data-panel="model">排序模型</a>
+  <a href="#panel/catalog" data-panel="catalog">物品目录</a>
+  <a href="#panel/ops" data-panel="ops">索引 / 任务 / 审计</a>
+</nav>
+
+<main>
+  <section id="panel-recommend">
+    <h2>实时推荐</h2>
+    <div class="muted">一次请求走完「多路召回 → 模型排序 → 多样性重排」，卡片下方给出召回来源与分数。</div>
+    <div class="row">
+      <div class="field"><label>用户 ID</label><input id="rec-user" value="u0000" style="width:150px" /></div>
+      <div class="field"><label>数量 n</label><input id="rec-n" value="8" type="number" min="1" max="50" style="width:90px" /></div>
+      <div class="field"><label>时间预算 (ms)</label><input id="rec-budget" value="400" type="number" style="width:110px" /></div>
+      <button class="primary" id="btn-recommend">生成推荐</button>
+      <span id="rec-meta" class="muted mono"></span>
+    </div>
+    <div id="rec-trace" class="hint"></div>
+    <div id="rec-cards" class="grid"></div>
+    <div class="cols" style="margin-top:20px">
+      <div>
+        <h3>分数拆解（第 1 名）</h3>
+        <div id="rec-features" class="muted">先生成一次推荐。</div>
+      </div>
+      <div>
+        <h3>实验与降级</h3>
+        <div id="rec-exp" class="muted">—</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-explain">
+    <h2>链路诊断</h2>
+    <div class="muted">解释「为什么是这个结果」：画像、各通道候选数、排序前后分数分布。</div>
+    <div class="row">
+      <div class="field"><label>用户 ID</label><input id="exp-user" value="u0000" style="width:160px" /></div>
+      <div class="field"><label>可选：物品 ID</label><input id="exp-item" placeholder="i0001" style="width:150px" /></div>
+      <button class="primary" id="btn-explain">诊断</button>
+    </div>
+    <div class="cols">
+      <div>
+        <h3>用户画像</h3><div id="exp-profile" class="muted">—</div>
+        <h3>召回通道</h3><div id="exp-recall" class="muted">—</div>
+      </div>
+      <div>
+        <h3>排序后 Top 10</h3><div id="exp-rank" class="muted">—</div>
+      </div>
+    </div>
+    <h3>单物品追踪</h3><div id="exp-item-detail" class="muted">—</div>
+  </section>
+
+  <section id="panel-experiments">
+    <h2>实验分流</h2>
+    <div class="muted">层内互斥、层间正交：recall / rank / rerank 三层各可跑一个实验，变体配置直接注入链路。</div>
+    <div class="row">
+      <div class="field"><label>实验 ID</label><input id="exp2-id" placeholder="exp_demo" style="width:150px" /></div>
+      <div class="field"><label>名称</label><input id="exp2-name" placeholder="召回权重实验" style="width:170px" /></div>
+      <div class="field"><label>层</label><select id="exp2-layer"><option>recall</option><option>rank</option><option>rerank</option></select></div>
+      <div class="field"><label>流量 %</label><input id="exp2-traffic" type="number" value="50" style="width:90px" /></div>
+      <div class="field"><label>变体配置（JSON）</label><input id="exp2-config" style="width:280px"
+        value='{"channel_weights":{"i2i":1.8,"trending":0.6}}' /></div>
+      <button class="primary" id="btn-create-exp">创建实验</button>
+    </div>
+    <div id="exp-list" class="muted">加载中…</div>
+    <h3>实验报告</h3>
+    <div id="exp-report" class="muted">点击表格中的「报告」查看。</div>
+  </section>
+
+  <section id="panel-model">
+    <h2>排序模型</h2>
+    <div class="muted">线性 LR，特征与训练集回放共用同一份 <code>extract_features</code>，特征定义哈希随版本固化。</div>
+    <div class="row">
+      <button class="primary" id="btn-train">重新训练并激活</button>
+      <span class="hint" id="model-spec"></span>
+    </div>
+    <div id="model-list" class="muted">加载中…</div>
+  </section>
+
+  <section id="panel-catalog">
+    <h2>物品目录</h2>
+    <div class="row">
+      <div class="field"><label>类目</label><input id="cat-filter" placeholder="全部" style="width:120px" /></div>
+      <button id="btn-load-items">刷新</button>
+      <span class="hint" id="cat-hint"></span>
+    </div>
+    <div id="cat-list" class="muted">加载中…</div>
+  </section>
+
+  <section id="panel-ops">
+    <h2>索引 / 任务 / 审计</h2>
+    <div class="row">
+      <button class="primary" id="btn-refresh-index">重建索引</button>
+      <button id="btn-verify-audit">校验审计链</button>
+      <span id="ops-hint" class="hint"></span>
+    </div>
+    <div class="cols">
+      <div><h3>索引状态</h3><div id="ops-index" class="muted">—</div>
+        <h3>任务队列</h3><div id="ops-jobs" class="muted">—</div></div>
+      <div><h3>审计尾链</h3><div id="ops-audit" class="muted">—</div></div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const state = { token: localStorage.getItem("cascade_token") || "", last: null };
+
+function toast(message, isError) {
+  const el = document.getElementById("toast");
+  el.textContent = message;
+  el.className = "toast show" + (isError ? " err" : "");
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = "toast"; }, 3200);
+}
+
+async function api(path, options = {}) {
+  const headers = Object.assign({ "Content-Type": "application/json" }, options.headers || {});
+  if (state.token) headers["X-API-Key"] = state.token;
+  const response = await fetch(path, Object.assign({}, options, { headers }));
+  const text = await response.text();
+  let body = null;
+  try { body = text ? JSON.parse(text) : null; } catch (e) { body = text; }
+  if (!response.ok) {
+    const message = body && body.error ? `${body.error.code}: ${body.error.message}` : `HTTP ${response.status}`;
+    throw new Error(message);
+  }
+  return body;
+}
+
+const esc = (value) => String(value == null ? "" : value)
+  .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function money(cents) { return "¥" + (cents / 100).toFixed(2); }
+
+/* ------------------------------------------------------------------ KPI */
+async function loadOverview() {
+  try {
+    const data = await api("/api/v1/overview");
+    document.getElementById("kpi-items").textContent = data.catalog.active || 0;
+    document.getElementById("kpi-index").textContent = "v" + (data.index.version || 0);
+    document.getElementById("kpi-model").textContent =
+      data.model ? "v" + data.model.version + " · AUC " + (data.model.metrics.auc ?? "–") : "未训练";
+    document.getElementById("kpi-ctr").textContent = ((data.feedback.ctr || 0) * 100).toFixed(1) + "%";
+    document.getElementById("kpi-exp").textContent = data.experiments.running;
+  } catch (error) {
+    console.warn(error);
+  }
+}
+
+/* ------------------------------------------------------------------ 推荐 */
+function renderFeatures(item) {
+  const box = document.getElementById("rec-features");
+  if (!item) { box.innerHTML = "<span class='muted'>无候选</span>"; return; }
+  const labels = {
+    recall_score: "召回分", from_i2i: "来自 i2i", from_profile: "来自画像",
+    from_trending: "来自热度", from_explore: "来自探索", item_ctr: "平滑 CTR",
+    item_impr: "曝光量级", freshness: "新鲜度", cat_affinity: "类目偏好",
+    tag_affinity: "标签偏好", user_activity: "用户活跃",
+  };
+  const rows = Object.keys(item.features).map((key) => {
+    const value = item.features[key];
+    const width = Math.max(1, Math.round(value * 100));
+    return `<div class="feature-row"><span>${labels[key] || key}</span>
+      <span class="track"><i style="width:${width}%"></i></span>
+      <span class="mono">${value.toFixed(3)}</span></div>`;
+  }).join("");
+  box.innerHTML = `<div class="mono" style="margin-bottom:8px">${esc(item.title)} ·
+    <span class="chip">${esc(item.category)}</span> score ${item.score.toFixed(4)}</div>${rows}`;
+}
+
+function renderRecommendation(body) {
+  state.last = body;
+  const cards = document.getElementById("rec-cards");
+  document.getElementById("rec-meta").textContent =
+    `${body.took_ms}ms · ${body.count}/${body.experiments ? Object.keys(body.experiments).length : 0} 层实验 · v${body.trace.index_version}`;
+  const reasons = (body.partial_reasons || []).concat((body.degraded || []).map((d) => d.stage + ":" + d.reason));
+  document.getElementById("rec-trace").innerHTML = reasons.length
+    ? reasons.map((reason) => `<span class="pill warn">${esc(reason)}</span>`).join(" ")
+    : `<span class="pill ok">完整链路</span> 召回 ${body.trace.recall.candidates} 个候选 · 排序模式 ${esc(body.trace.rank_mode)}`;
+  cards.innerHTML = body.items.map((item) => `
+    <div class="card">
+      <div class="rank">#${item.position}</div>
+      <div class="title">${esc(item.title)}</div>
+      <div class="chips">
+        <span class="chip">${esc(item.category)}</span>
+        ${(item.tags || []).map((tag) => `<span class="chip">${esc(tag)}</span>`).join("")}
+      </div>
+      <div class="chips">
+        ${(item.recall.sources || []).map((source) => `<span class="chip src">${esc(source)}</span>`).join("")}
+        ${(item.flags || []).map((flag) => `<span class="chip flag">${esc(flag)}</span>`).join("")}
+      </div>
+      <div class="bar"><i style="width:${Math.min(100, item.score * 100).toFixed(0)}%"></i></div>
+      <div class="score">pCTR ${item.score.toFixed(4)} · ${money(item.price_cents)} · ${item.age_days} 天</div>
+    </div>`).join("") || `<div class="empty">没有候选：先跑 seed 灌数据，或检查索引状态。</div>`;
+  renderFeatures(body.items[0]);
+  const exp = body.experiments || {};
+  const keys = Object.keys(exp);
+  document.getElementById("rec-exp").innerHTML = keys.length
+    ? `<table><tr><th>层</th><th>实验</th><th>变体</th></tr>${keys.map((layer) =>
+        `<tr><td>${esc(layer)}</td><td class="mono">${esc(exp[layer].experiment_id)}</td>
+         <td><span class="pill">${esc(exp[layer].variant)}</span></td></tr>`).join("")}</table>`
+    : `<span class="muted">该用户未进入任何实验（流量未命中）。</span>`;
+}
+
+async function doRecommend() {
+  const payload = {
+    user_id: document.getElementById("rec-user").value.trim() || "u0000",
+    n: Number(document.getElementById("rec-n").value) || 8,
+    budget_ms: Number(document.getElementById("rec-budget").value) || 400,
+    debug: true,
+  };
+  try {
+    renderRecommendation(await api("/api/v1/recommend", { method: "POST", body: JSON.stringify(payload) }));
+  } catch (error) { toast(error.message, true); }
+}
+
+/* ------------------------------------------------------------------ 诊断 */
+async function doExplain() {
+  const user = document.getElementById("exp-user").value.trim() || "u0000";
+  const item = document.getElementById("exp-item").value.trim();
+  const url = `/api/v1/explain?user_id=${encodeURIComponent(user)}` + (item ? `&item_id=${encodeURIComponent(item)}` : "");
+  try {
+    const data = await api(url);
+    const profile = data.profile;
+    document.getElementById("exp-profile").innerHTML = `
+      <div class="mono">点击 ${profile.clicks} · 详情 ${profile.details} · 去重物品 ${profile.distinct_items}</div>
+      <div style="margin-top:6px">${(profile.top_categories || []).map((c) =>
+        `<span class="chip">${esc(c.key)} ${(c.share * 100).toFixed(0)}%</span>`).join("") || "<span class='muted'>无类目偏好</span>"}</div>
+      <div style="margin-top:6px">${(profile.top_tags || []).map((t) =>
+        `<span class="chip">${esc(t.key)}</span>`).join("")}</div>`;
+    const channels = data.recall.channels || {};
+    document.getElementById("exp-recall").innerHTML = `
+      <table><tr><th>通道</th><th>候选</th><th>最高原始分</th></tr>
+      ${Object.keys(channels).map((name) => `<tr><td>${esc(name)}</td><td class="mono">${channels[name]}</td>
+        <td class="mono">${(data.recall.channel_top_scores[name] || 0).toFixed(4)}</td></tr>`).join("")}</table>
+      <div class="hint">过滤（已点击/近期曝光）${data.recall.excluded} 个 · 合并后候选 ${data.recall.candidates} 个</div>`;
+    document.getElementById("exp-rank").innerHTML = `
+      <table><tr><th>#</th><th>物品</th><th>pCTR</th><th>来源</th></tr>
+      ${(data.rank.top || []).slice(0, 10).map((row, index) => `<tr>
+        <td class="mono">${index + 1}</td><td class="mono">${esc(row.item_id)}</td>
+        <td class="mono">${row.score.toFixed(4)}</td>
+        <td>${row.sources.map((s) => `<span class="chip src">${esc(s)}</span>`).join("")}</td></tr>`).join("")}</table>`;
+    const detail = data.item;
+    document.getElementById("exp-item-detail").innerHTML = detail ? `
+      <div class="mono">${esc(detail.item_id)} · 召回 ${detail.in_recall} · 进排序池 ${detail.in_rank_pool}
+        · pCTR ${detail.score == null ? "–" : detail.score}</div>
+      ${detail.recall ? `<div class="hint">召回分 ${detail.recall.score} · 来源 ${detail.recall.sources.join("+")} · 原始 ${JSON.stringify(detail.recall.raw)}</div>` : ""}
+      ${detail.features ? `<pre>${esc(JSON.stringify(detail.features, null, 2))}</pre>` : ""}`
+      : `<span class="muted">未指定物品，或该物品未进入候选集。</span>`;
+  } catch (error) { toast(error.message, true); }
+}
+
+/* ------------------------------------------------------------------ 实验 */
+async function loadExperiments() {
+  try {
+    const data = await api("/api/v1/experiments");
+    const rows = data.experiments.map((exp) => {
+      const running = exp.status === "running";
+      return `<tr>
+        <td class="mono">${esc(exp.experiment_id)}</td>
+        <td>${esc(exp.name)}</td>
+        <td><span class="chip">${esc(exp.layer)}</span></td>
+        <td>${exp.traffic_pct}%</td>
+        <td><span class="pill ${running ? "ok" : ""}">${esc(exp.status)}</span></td>
+        <td>${exp.variants.map((v) => `<span class="chip">${esc(v.name)} ${v.weight}</span>`).join("")}</td>
+        <td>
+          ${running ? `<button data-stop="${esc(exp.experiment_id)}">停止</button>`
+                    : `<button data-start="${esc(exp.experiment_id)}">启动</button>`}
+          <button data-report="${esc(exp.experiment_id)}">报告</button>
+        </td></tr>`;
+    }).join("");
+    document.getElementById("exp-list").innerHTML = `<table>
+      <tr><th>ID</th><th>名称</th><th>层</th><th>流量</th><th>状态</th><th>变体</th><th></th></tr>${rows}</table>
+      <div class="hint">层：${data.layers.join(" / ")}（层内互斥、层间正交）</div>`;
+    document.querySelectorAll("[data-start]").forEach((btn) => btn.onclick = () => expAction(btn.dataset.start, "start"));
+    document.querySelectorAll("[data-stop]").forEach((btn) => btn.onclick = () => expAction(btn.dataset.stop, "stop"));
+    document.querySelectorAll("[data-report]").forEach((btn) => btn.onclick = () => showReport(btn.dataset.report));
+  } catch (error) { toast(error.message, true); }
+}
+
+async function expAction(id, action) {
+  try {
+    await api(`/api/v1/experiments/${id}/${action}`, { method: "POST" });
+    toast(`${action === "start" ? "已启动" : "已停止"} ${id}`);
+    loadExperiments();
+  } catch (error) { toast(error.message, true); }
+}
+
+async function showReport(id) {
+  try {
+    const report = await api(`/api/v1/experiments/${id}/report`);
+    const rows = report.variants.map((variant) => `<tr>
+      <td>${esc(variant.name)} ${variant.is_control ? "<span class='chip'>对照</span>" : ""}</td>
+      <td class="mono">${variant.impressions}</td>
+      <td class="mono">${variant.clicks}</td>
+      <td class="mono">${(variant.ctr * 100).toFixed(2)}%</td>
+      <td class="mono" style="color:${variant.uplift >= 0 ? "var(--ok)" : "var(--bad)"}">
+        ${variant.is_control ? "—" : (variant.uplift * 100).toFixed(1) + "%"}</td>
+      <td>${variant.enough_sample ? "<span class='pill ok'>样本充足</span>" : "<span class='pill warn'>样本不足</span>"}</td>
+    </tr>`).join("");
+    document.getElementById("exp-report").innerHTML = `
+      <div class="mono" style="margin-bottom:6px">${esc(report.experiment_id)} · ${esc(report.status)}
+        · 总曝光 ${report.total_impressions} · 对照 CTR ${(report.control_ctr * 100).toFixed(2)}%</div>
+      <table><tr><th>变体</th><th>曝光</th><th>点击</th><th>CTR</th><th>相对提升</th><th>样本</th></tr>${rows}</table>`;
+  } catch (error) { toast(error.message, true); }
+}
+
+async function createExperiment() {
+  const variants = [{ name: "control", weight: 50, config: {} }];
+  let config = {};
+  try { config = JSON.parse(document.getElementById("exp2-config").value || "{}"); }
+  catch (e) { toast("变体配置不是合法 JSON", true); return; }
+  variants.push({ name: "variant", weight: 50, config });
+  try {
+    await api("/api/v1/experiments", { method: "POST", body: JSON.stringify({
+      experiment_id: document.getElementById("exp2-id").value.trim() || undefined,
+      name: document.getElementById("exp2-name").value.trim() || "控制台创建",
+      layer: document.getElementById("exp2-layer").value,
+      traffic_pct: Number(document.getElementById("exp2-traffic").value) || 10,
+      variants,
+    })});
+    toast("实验已创建（draft）");
+    loadExperiments();
+  } catch (error) { toast(error.message, true); }
+}
+
+/* ------------------------------------------------------------------ 模型 */
+async function loadModels() {
+  try {
+    const data = await api("/api/v1/models");
+    document.getElementById("model-spec").textContent =
+      "特征 " + data.feature_spec.names.length + " 个 · spec " + data.feature_spec.hash.slice(0, 12) + "…";
+    document.getElementById("model-list").innerHTML = data.versions.length ? `<table>
+      <tr><th>版本</th><th>状态</th><th>AUC</th><th>logloss</th><th>训练/留出</th><th>正样本</th><th>创建</th><th></th></tr>
+      ${data.versions.map((model) => `<tr>
+        <td class="mono">v${model.version}</td>
+        <td><span class="pill ${model.status === "active" ? "ok" : ""}">${esc(model.status)}</span></td>
+        <td class="mono">${model.metrics.auc ?? "–"}</td>
+        <td class="mono">${model.metrics.logloss ?? "–"}</td>
+        <td class="mono">${model.metrics.train_rows ?? "–"} / ${model.metrics.holdout_rows ?? "–"}</td>
+        <td class="mono">${model.metrics.positives ?? "–"}</td>
+        <td class="mono">${new Date(model.created_at).toLocaleString()}</td>
+        <td>${model.status === "active" ? "" : `<button data-activate="${model.version}">激活</button>`}</td>
+      </tr>`).join("")}</table>` : `<div class="empty">还没有模型，点「重新训练并激活」。</div>`;
+    document.querySelectorAll("[data-activate]").forEach((btn) => btn.onclick = async () => {
+      try {
+        await api(`/api/v1/models/${btn.dataset.activate}/activate`, { method: "POST" });
+        toast("已激活 v" + btn.dataset.activate);
+        loadModels(); loadOverview();
+      } catch (error) { toast(error.message, true); }
+    });
+  } catch (error) { toast(error.message, true); }
+}
+
+async function trainModel() {
+  const btn = document.getElementById("btn-train");
+  btn.disabled = true; btn.textContent = "训练中…";
+  try {
+    const record = await api("/api/v1/models/train", { method: "POST", body: JSON.stringify({ activate: true }) });
+    toast(`训练完成 v${record.version} · AUC ${record.metrics.auc}`);
+    loadModels(); loadOverview();
+  } catch (error) { toast(error.message, true); }
+  finally { btn.disabled = false; btn.textContent = "重新训练并激活"; }
+}
+
+/* ------------------------------------------------------------------ 目录 */
+async function loadItems() {
+  const category = document.getElementById("cat-filter").value.trim();
+  try {
+    const data = await api(`/api/v1/items?limit=24${category ? "&category=" + encodeURIComponent(category) : ""}`);
+    document.getElementById("cat-hint").textContent = `共 ${data.total} 个（显示 ${data.items.length}）`;
+    document.getElementById("cat-list").innerHTML = `<table>
+      <tr><th>ID</th><th>标题</th><th>类目</th><th>标签</th><th>价格</th><th>状态</th></tr>
+      ${data.items.map((item) => `<tr>
+        <td class="mono">${esc(item.item_id)}</td><td>${esc(item.title)}</td>
+        <td><span class="chip">${esc(item.category)}</span></td>
+        <td>${(item.tags || []).map((t) => `<span class="chip">${esc(t)}</span>`).join("")}</td>
+        <td class="mono">${money(item.price_cents)}</td>
+        <td><span class="pill ${item.status === "active" ? "ok" : "warn"}">${esc(item.status)}</span></td>
+      </tr>`).join("")}</table>`;
+  } catch (error) { toast(error.message, true); }
+}
+
+/* ------------------------------------------------------------------ Ops */
+async function loadOps() {
+  try {
+    const [index, jobs, audit] = await Promise.all([
+      api("/api/v1/index/status"),
+      api("/api/v1/jobs?limit=8"),
+      api("/api/v1/audit?limit=8"),
+    ]);
+    document.getElementById("ops-index").innerHTML = index.loaded ? `<table>
+      <tr><th>版本</th><th>物品</th><th>i2i 边</th><th>标签</th><th>新物品</th><th>构建</th></tr>
+      <tr><td class="mono">v${index.version}</td><td class="mono">${index.items}</td>
+      <td class="mono">${index.i2i_edges}</td><td class="mono">${index.tags}</td>
+      <td class="mono">${index.new_items}</td><td class="mono">${JSON.stringify(index.build)}</td></tr></table>`
+      : `<span class="muted">索引未加载</span>`;
+    document.getElementById("ops-jobs").innerHTML = jobs.jobs.length ? `<table>
+      <tr><th>ID</th><th>类型</th><th>状态</th><th>尝试</th><th>错误</th></tr>
+      ${jobs.jobs.map((job) => `<tr><td class="mono">${job.job_id}</td><td>${esc(job.kind)}</td>
+        <td><span class="pill ${job.status === "done" ? "ok" : job.status === "dead" ? "bad" : "warn"}">${esc(job.status)}</span></td>
+        <td class="mono">${job.attempts}/${job.max_attempts}</td>
+        <td class="mono">${esc((job.last_error || "").slice(0, 40))}</td></tr>`).join("")}</table>`
+      : `<span class="muted">队列为空</span>`;
+    document.getElementById("ops-audit").innerHTML = `<table>
+      <tr><th>序号</th><th>动作</th><th>目标</th><th>哈希</th></tr>
+      ${audit.entries.map((entry) => `<tr><td class="mono">${entry.seq}</td><td>${esc(entry.action)}</td>
+        <td class="mono">${esc(entry.target)}</td><td class="mono">${entry.hash.slice(0, 10)}…</td></tr>`).join("")}</table>`;
+  } catch (error) { toast(error.message, true); }
+}
+
+async function verifyAudit() {
+  try {
+    const result = await api("/api/v1/audit/verify");
+    document.getElementById("ops-hint").innerHTML = result.ok
+      ? `<span class="pill ok">审计链完整 · ${result.checked} 条</span>`
+      : `<span class="pill bad">断链于 #${result.broken_at}（${result.reason}）</span>`;
+  } catch (error) { toast(error.message, true); }
+}
+
+/* ------------------------------------------------------------------ 路由 */
+const panels = ["recommend", "explain", "experiments", "model", "catalog", "ops"];
+
+function route() {
+  const hash = (location.hash || "#panel/recommend").replace("#panel/", "");
+  const target = panels.includes(hash) ? hash : "recommend";
+  panels.forEach((name) => document.getElementById("panel-" + name).classList.toggle("active", name === target));
+  document.querySelectorAll("nav a").forEach((link) =>
+    link.classList.toggle("active", link.dataset.panel === target));
+  if (!state.token) return;
+  if (target === "recommend") doRecommend();
+  if (target === "explain") doExplain();
+  if (target === "experiments") loadExperiments();
+  if (target === "model") loadModels();
+  if (target === "catalog") loadItems();
+  if (target === "ops") loadOps();
+}
+
+function connect() {
+  state.token = document.getElementById("token").value.trim();
+  localStorage.setItem("cascade_token", state.token);
+  loadOverview().then(route);
+  toast("已连接");
+}
+
+function boot() {
+  const params = new URLSearchParams(location.search);
+  const urlToken = params.get("token");
+  if (urlToken) { state.token = urlToken; localStorage.setItem("cascade_token", urlToken); }
+  document.getElementById("token").value = state.token;
+  document.getElementById("btn-connect").onclick = connect;
+  document.getElementById("btn-recommend").onclick = doRecommend;
+  document.getElementById("btn-explain").onclick = doExplain;
+  document.getElementById("btn-create-exp").onclick = createExperiment;
+  document.getElementById("btn-train").onclick = trainModel;
+  document.getElementById("btn-load-items").onclick = loadItems;
+  document.getElementById("btn-refresh-index").onclick = async () => {
+    try {
+      const result = await api("/api/v1/index/refresh", { method: "POST" });
+      toast(result.queued ? "已入队索引重建" : "同类任务已在队列中");
+      setTimeout(loadOps, 800);
+    } catch (error) { toast(error.message, true); }
+  };
+  document.getElementById("btn-verify-audit").onclick = verifyAudit;
+  window.addEventListener("hashchange", route);
+  if (state.token) { loadOverview().then(route); } else { toast("请先粘贴 API Key 并点连接"); }
+}
+
+boot();
+</script>
+</body>
+</html>
